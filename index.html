@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Review Type Matching Quiz & Comparison Tool</title>
+<style>
+  :root {
+    --primary: #2c6e49;
+    --primary-light: #4c956c;
+    --bg: #f7f9f8;
+    --card: #ffffff;
+    --text: #222;
+    --correct: #2e7d32;
+    --incorrect: #c62828;
+    --border: #d8e2dc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+  .app { max-width: 780px; width: 100%; }
+  header { text-align: center; margin-bottom: 16px; }
+  header h1 { color: var(--primary); margin-bottom: 4px; font-size: 1.5rem; }
+  header p { color: #555; font-size: 0.9rem; }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+    border-bottom: 2px solid var(--border);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 12px;
+    border: none;
+    background: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #777;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+  .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .scorebar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    font-size: 0.95rem;
+  }
+  .progress-track {
+    width: 100%; height: 6px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-fill { height: 100%; background: var(--primary-light); transition: width 0.3s ease; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .question-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--primary-light);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .question-text { font-size: 1.1rem; line-height: 1.5; margin-bottom: 20px; }
+  .options { display: grid; gap: 10px; }
+  .option-btn {
+    text-align: left;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fafcfb;
+    cursor: pointer;
+    font-size: 0.98rem;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .option-btn:hover:not(:disabled) { background: #eef6f1; border-color: var(--primary-light); }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct { background: #e6f4ea; border-color: var(--correct); color: var(--correct); font-weight: 600; }
+  .option-btn.incorrect { background: #fdecea; border-color: var(--incorrect); color: var(--incorrect); font-weight: 600; }
+
+  .feedback {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct-box { background: #e6f4ea; border: 1px solid var(--correct); }
+  .feedback.incorrect-box { background: #fdecea; border: 1px solid var(--incorrect); }
+  .feedback strong { display: block; margin-bottom: 4px; }
+
+  .reasoning {
+    margin-top: 12px;
+    padding: 14px 16px;
+    background: #f1f6f4;
+    border: 1px dashed var(--primary-light);
+    border-radius: 10px;
+    font-size: 0.9rem;
+    display: none;
+  }
+  .reasoning.show { display: block; }
+  .reasoning ul { margin: 8px 0 0 18px; padding: 0; }
+  .reasoning li { margin-bottom: 4px; }
+
+  .controls { display: flex; justify-content: space-between; margin-top: 18px; gap: 10px; flex-wrap: wrap; }
+  button.action {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    color: #fff;
+    background: var(--primary);
+  }
+  button.action.secondary { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  button.action:disabled { opacity: 0.4; cursor: default; }
+
+  .final-screen { text-align: center; padding: 30px 10px; }
+  .final-screen h2 { color: var(--primary); }
+  .final-score { font-size: 2.2rem; font-weight: 700; color: var(--primary-light); margin: 10px 0; }
+
+  .compare-selectors {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .compare-selectors label { font-size: 0.85rem; font-weight: 600; color: #555; display: block; margin-bottom: 4px; }
+  .compare-selectors select {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.95rem;
+    min-width: 200px;
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 140px 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .compare-grid .cell {
+    background: var(--card);
+    padding: 12px 14px;
+    font-size: 0.88rem;
+    line-height: 1.4;
+  }
+  .compare-grid .row-label {
+    background: #eef6f1;
+    font-weight: 600;
+    color: var(--primary);
+    font-size: 0.82rem;
+  }
+  .compare-grid .header-cell {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Match the Question to the Review Type</h1>
+    <p>Practice choosing the right literature review type, and compare types side by side.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabQuizBtn" onclick="switchTab('quiz')">Quiz</button>
+    <button class="tab-btn" id="tabCompareBtn" onclick="switchTab('compare')">Compare Review Types</button>
+  </div>
+
+  <div class="panel active" id="quizPanel">
+    <div class="scorebar">
+      <span id="scoreText">Score: 0 / 0</span>
+      <span id="progressText">Question 1 of 10</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+    <div class="card" id="quizCard">
+      <div class="question-label" id="qLabel">Question 1</div>
+      <div class="question-text" id="qText"></div>
+      <div class="options" id="qOptions"></div>
+
+      <div class="feedback" id="feedbackBox">
+        <strong id="feedbackTitle"></strong>
+        <span id="feedbackText"></span>
+      </div>
+
+      <div class="reasoning" id="reasoningBox">
+        <strong>Matching logic:</strong>
+        <ul id="reasoningList"></ul>
+      </div>
+
+      <div class="controls">
+        <button class="action secondary" id="reasoningBtn" onclick="toggleReasoning()">Show me the reasoning</button>
+        <button class="action" id="nextBtn" onclick="nextQuestion()" disabled>Next Question →</button>
+      </div>
+    </div>
+
+    <div class="card final-screen" id="finalScreen" style="display:none;">
+      <h2>Quiz Complete!</h2>
+      <div class="final-score" id="finalScoreText"></div>
+      <p id="finalMessage"></p>
+      <button class="action" onclick="restartQuiz()">Try Again</button>
+    </div>
+  </div>
+
+  <div class="panel" id="comparePanel">
+    <div class="card">
+      <div class="compare-selectors">
+        <div>
+          <label for="selectA">Review Type A</label>
+          <select id="selectA" onchange="renderComparison()"></select>
+        </div>
+        <div>
+          <label for="selectB">Review Type B</label>
+          <select id="selectB" onchange="renderComparison()"></select>
+        </div>
+      </div>
+      <div class="compare-grid" id="compareGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------------------------------
+   REVIEW TYPE REFERENCE DATA (used by quiz + compare)
+--------------------------------------------------- */
+const reviewTypes = {
+  systematic: {
+    name: "Systematic Review",
+    purpose: "Answer a focused, often intervention-based question using comprehensive, reproducible methods and critical appraisal.",
+    framework: "PICO (Population, Intervention, Comparison, Outcome)",
+    keyFeatures: "Pre-registered protocol, exhaustive multi-database search, dual screening/extraction, formal critical appraisal, PRISMA reporting, often includes meta-analysis.",
+    whenToUse: "When you need a definitive, evidence-based answer to a narrow clinical or policy question (e.g., does Treatment A work better than Treatment B)."
+  },
+  scoping: {
+    name: "Scoping Review",
+    purpose: "Map the breadth and nature of evidence on a broad topic, identify gaps, and clarify key concepts before deeper study.",
+    framework: "SPICE (Setting, Perspective, Intervention/phenomenon of interest, Comparison, Evaluation)",
+    keyFeatures: "Broad search, no formal critical appraisal of study quality required, charts/categorizes evidence rather than synthesizing effect sizes.",
+    whenToUse: "When the topic is broad, poorly defined, or you want to know 'what exists' on a topic before committing to a systematic review [1]."
+  },
+  narrative: {
+    name: "Narrative Review",
+    purpose: "Provide a descriptive, expert-driven overview or discussion of a topic without a strictly systematic search.",
+    framework: "PEO (Population, Exposure, Outcome)",
+    keyFeatures: "Flexible, non-exhaustive search; no required quality appraisal; often author-driven and interpretive [1].",
+    whenToUse: "When you want a broad, readable overview or background summary of a topic rather than an exhaustive, replicable synthesis."
+  },
+  rapid: {
+    name: "Rapid Review",
+    purpose: "Deliver a streamlined, time-limited synthesis of evidence to meet urgent policy or practice decision-making needs.",
+    framework: "Depends on the question type — PICO for interventions, PECO/PEO for aetiology or risk factors, PIRT for diagnostic test accuracy [1].",
+    keyFeatures: "Simplified/abbreviated systematic review methods (e.g., single reviewer screening, limited databases) to produce results quickly, used across health, justice, environment, business, and education sectors for urgent needs [1].",
+    whenToUse: "When a decision is needed quickly (e.g., for policy, a pandemic response, or an urgent practice question) and a full systematic review's timeline isn't feasible."
+  },
+  umbrella: {
+    name: "Umbrella Review",
+    purpose: "Synthesize findings across multiple existing systematic reviews and/or meta-analyses on a broader question.",
+    framework: "No single dedicated framework — organizes and compares findings from prior systematic reviews rather than primary studies.",
+    keyFeatures: "Sits at the top of the evidence hierarchy; consolidates large volumes of evidence from multiple systematic reviews into one comprehensive synthesis [1].",
+    whenToUse: "When several systematic reviews already exist on related sub-questions and you want one consolidated, higher-level synthesis."
+  },
+  integrative: {
+    name: "Integrative Review",
+    purpose: "Combine diverse methodologies (quantitative, qualitative, theoretical) to develop a fuller understanding of a complex topic.",
+    framework: "PICo (Population, Interest/phenomena of interest, Context)",
+    keyFeatures: "Deliberately integrates different data types and study designs, e.g., combining RCTs and patient interviews to inform practice [1].",
+    whenToUse: "When a topic needs insight from both quantitative and qualitative sources to be fully understood (e.g., both trial data and patient experience)."
+  },
+  realist: {
+    name: "Realist Review",
+    purpose: "Explain how and why an intervention works (or doesn't), for whom, and under what circumstances.",
+    framework: "CMO (Context, Mechanism, Outcome)",
+    keyFeatures: "Focuses on underlying mechanisms and contextual conditions rather than simply whether an intervention is effective; common in evaluating complex programs and policy impacts [1].",
+    whenToUse: "When you need to understand the 'how and under what conditions' behind an intervention's success, not just whether it worked on average [1]."
+  },
+  qualitative: {
+    name: "Qualitative Review",
+    purpose: "Synthesize findings from qualitative studies to understand experiences, meanings, or perspectives.",
+    framework: "SPIDER (Sample, Phenomenon of Interest, Design, Evaluation, Research type)",
+    keyFeatures: "Focuses on interviews, focus groups, and other qualitative designs; aims to surface barriers, facilitators, or lived experience themes [1].",
+    whenToUse: "When the research question concerns perceptions, experiences, or decision-making processes (e.g., barriers to antibiotic prescribing) [1]."
+  }
+};
+
+/* ---------------------------------------------------
+   QUIZ QUESTION BANK
+--------------------------------------------------- */
+const quizQuestions = [
+  {
+    question: "What barriers and facilitators influence decision-making in antibiotic prescribing among rural general practitioners?",
+    options: ["qualitative", "systematic", "umbrella", "scoping"],
+    correct: "qualitative",
+    explanation: "This question asks about experiences and decision-making processes, best captured with a Qualitative Review using the SPIDER framework [1]."
+  },
+  {
+    question: "How effective is Drug X compared to Drug Y in reducing blood pressure in adults with hypertension?",
+    options: ["systematic", "narrative", "integrative", "rapid"],
+    correct: "systematic",
+    explanation: "This is a focused, comparative intervention question suited to a Systematic Review using PICO."
+  },
+  {
+    question: "What is known about gamified apps used in mathematics education for senior secondary students, compared with traditional exercises, in terms of engagement and problem-solving?",
+    options: ["scoping", "systematic", "realist", "umbrella"],
+    correct: "scoping",
+    explanation: "This broad, concept-mapping question matches the SPICE framework used in Scoping Reviews [1]."
+  },
+  {
+    question: "How do both randomized controlled trials and patient interviews inform chronic pain management programmes delivered in pain clinics?",
+    options: ["integrative", "narrative", "qualitative", "rapid"],
+    correct: "integrative",
+    explanation: "Combining quantitative (RCT) and qualitative (interview) evidence is the hallmark of an Integrative Review using PICo [1]."
+  },
+  {
+    question: "In medium-sized cities with limited public transport, how and under what conditions does a subsidised electric bus network increase ridership and reduce emissions?",
+    options: ["realist", "systematic", "scoping", "narrative"],
+    correct: "realist",
+    explanation: "This 'how and under what conditions' question is the defining feature of a Realist Review, using the CMO framework [1]."
+  },
+  {
+    question: "Policymakers need an evidence summary within two weeks to decide whether to adopt a new mental health wellbeing program urgently.",
+    options: ["rapid", "systematic", "umbrella", "integrative"],
+    correct: "rapid",
+    explanation: "Urgent policy timelines point to a Rapid Review, which uses streamlined methods to meet pressing decision-making needs [1]."
+  },
+  {
+    question: "What does the overall body of systematic reviews conclude about interventions for childhood obesity prevention across multiple settings?",
+    options: ["umbrella", "narrative", "qualitative", "scoping"],
+    correct: "umbrella",
+    explanation: "Synthesizing findings across several existing systematic reviews is the defining feature of an Umbrella Review [1]."
+  },
+  {
+    question: "Provide a general, descriptive overview of current thinking on leadership styles in business, without an exhaustive database search.",
+    options: ["narrative", "systematic", "rapid", "realist"],
+    correct: "narrative",
+    explanation: "A
+  {
+    question: "Provide a general, descriptive overview of current thinking on leadership styles in business, without an exhaustive database search.",
+    options: ["narrative", "systematic", "rapid", "realist"],
+    correct: "narrative",
+    explanation: "A broad, discussion-style overview without a systematic, exhaustive search is characteristic of a Narrative Review, often framed using PEO."
+  },
+  {
+    question: "Does cognitive behavioural therapy reduce relapse rates in adults with major depressive disorder compared to standard care, based on all available randomized trials?",
+    options: ["systematic", "scoping", "narrative", "umbrella"],
+    correct: "systematic",
+    explanation: "A precise comparative effectiveness question based on exhaustive trial evidence is a classic Systematic Review case, using PICO."
+  },
+  {
+    question: "A government health department must decide within three weeks whether to fund a new school-based mental health wellbeing program, and needs a streamlined evidence summary now.",
+    options: ["rapid", "systematic", "integrative", "umbrella"],
+    correct: "rapid",
+    explanation: "Urgent policy or practice needs with tight timelines call for a Rapid Review, which can apply PICO, PECO/PEO, or PIRT depending on the question type, to produce evidence quickly [1]."
+  }
+];
+
+/* ---------------------------------------------------
+   QUIZ STATE & LOGIC
+--------------------------------------------------- */
+let currentQuestionIndex = 0;
+let score = 0;
+let answered = false;
+
+function loadQuestion() {
+  const q = quizQuestions[currentQuestionIndex];
+  document.getElementById("qLabel").textContent = `Question ${currentQuestionIndex + 1}`;
+  document.getElementById("qText").textContent = q.question;
+  document.getElementById("progressText").textContent = `Question ${currentQuestionIndex + 1} of ${quizQuestions.length}`;
+  document.getElementById("progressFill").style.width = `${(currentQuestionIndex / quizQuestions.length) * 100}%`;
+
+  const optionsDiv = document.getElementById("qOptions");
+  optionsDiv.innerHTML = "";
+  q.options.forEach(key => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.textContent = reviewTypes[key].name;
+    btn.onclick = () => selectOption(key, btn);
+    optionsDiv.appendChild(btn);
+  });
+
+  document.getElementById("feedbackBox").classList.remove("show", "correct-box", "incorrect-box");
+  document.getElementById("reasoningBox").classList.remove("show");
+  document.getElementById("reasoningBtn").textContent = "Show me the reasoning";
+  document.getElementById("nextBtn").disabled = true;
+  answered = false;
+}
+
+function selectOption(selectedKey, btnEl) {
+  if (answered) return;
+  answered = true;
+  const q = quizQuestions[currentQuestionIndex];
+  const isCorrect = selectedKey === q.correct;
+
+  document.querySelectorAll(".option-btn").forEach(btn => {
+    btn.disabled = true;
+    const btnKey = q.options.find(k => reviewTypes[k].name === btn.textContent);
+    if (btnKey === q.correct) btn.classList.add("correct");
+    if (btnKey === selectedKey && !isCorrect) btn.classList.add("incorrect");
+  });
+
+  const feedbackBox = document.getElementById("feedbackBox");
+  feedbackBox.classList.add("show", isCorrect ? "correct-box" : "incorrect-box");
+  document.getElementById("feedbackTitle").textContent = isCorrect ? "Correct!" : "Not quite.";
+  document.getElementById("feedbackText").textContent = q.explanation;
+
+  if (isCorrect) score++;
+  document.getElementById("scoreText").textContent = `Score: ${score} / ${currentQuestionIndex + 1}`;
+  document.getElementById("nextBtn").disabled = false;
+}
+
+function toggleReasoning() {
+  const q = quizQuestions[currentQuestionIndex];
+  const box = document.getElementById("reasoningBox");
+  const list = document.getElementById("reasoningList");
+  const btn = document.getElementById("reasoningBtn");
+
+  if (!box.classList.contains("show")) {
+    const correctType = reviewTypes[q.correct];
+    list.innerHTML = `
+      <li><strong>Purpose:</strong> ${correctType.purpose}</li>
+      <li><strong>Framework:</strong> ${correctType.framework}</li>
+      <li><strong>Key features:</strong> ${correctType.keyFeatures}</li>
+      <li><strong>When to use it:</strong> ${correctType.whenToUse}</li>
+    `;
+    box.classList.add("show");
+    btn.textContent = "Hide reasoning";
+  } else {
+    box.classList.remove("show");
+    btn.textContent = "Show me the reasoning";
+  }
+}
+
+function nextQuestion() {
+  currentQuestionIndex++;
+  if (currentQuestionIndex >= quizQuestions.length) {
+    showFinalScreen();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showFinalScreen() {
+  document.getElementById("quizCard").style.display = "none";
+  document.getElementById("finalScreen").style.display = "block";
+  document.getElementById("progressFill").style.width = "100%";
+  document.getElementById("finalScoreText").textContent = `${score} / ${quizQuestions.length}`;
+
+  const pct = score / quizQuestions.length;
+  let msg = "";
+  if (pct === 1) msg = "Perfect score! You've got a strong handle on matching questions to review types.";
+  else if (pct >= 0.7) msg = "Great work! You're close to mastering the distinctions between review types.";
+  else if (pct >= 0.4) msg = "Good effort. Review the explanations above and try again to strengthen your matching skills.";
+  else msg = "This takes practice. Try again and pay close attention to the frameworks and reasoning for each question.";
+  document.getElementById("finalMessage").textContent = msg;
+}
+
+function restartQuiz() {
+  currentQuestionIndex = 0;
+  score = 0;
+  document.getElementById("quizCard").style.display = "block";
+  document.getElementById("finalScreen").style.display = "none";
+  loadQuestion();
+}
+
+/* ---------------------------------------------------
+   TAB SWITCHING
+--------------------------------------------------- */
+function switchTab(tab) {
+  document.getElementById("quizPanel").classList.toggle("active", tab === "quiz");
+  document.getElementById("comparePanel").classList.toggle("active", tab === "compare");
+  document.getElementById("tabQuizBtn").classList.toggle("active", tab === "quiz");
+  document.getElementById("tabCompareBtn").classList.toggle("active", tab === "compare");
+}
+
+/* ---------------------------------------------------
+   COMPARISON TOOL LOGIC
+--------------------------------------------------- */
+function populateSelectors() {
+  const selectA = document.getElementById("selectA");
+  const selectB = document.getElementById("selectB");
+  const keys = Object.keys(reviewTypes);
+
+  keys.forEach(key => {
+    const optA = document.createElement("option");
+    optA.value = key;
+    optA.textContent = reviewTypes[key].name;
+    selectA.appendChild(optA);
+
+    const optB = document.createElement("option");
+    optB.value = key;
+    optB.textContent = reviewTypes[key].name;
+    selectB.appendChild(optB);
+  });
+
+  selectA.value = keys[0];
+  selectB.value = keys[1];
+}
+
+function renderComparison() {
+  const typeA = reviewTypes[document.getElementById("selectA").value];
+  const typeB = reviewTypes[document.getElementById("selectB").value];
+  const grid = document.getElementById("compareGrid");
+
+  const rows = [
+    ["", typeA.name, typeB.name, "header"],
+    ["Purpose", typeA.purpose, typeB.purpose, "normal"],
+    ["Framework", typeA.framework, typeB.framework, "normal"],
+    ["Key Features", typeA.keyFeatures, typeB.keyFeatures, "normal"],
+    ["When to Use", typeA.whenToUse, typeB.whenToUse, "normal"]
+  ];
+
+  grid.innerHTML = "";
+  rows.forEach(row => {
+    const [label, valA, valB, type] = row;
+    const labelCell = document.createElement("div");
+    labelCell.className = type === "header" ? "cell header-cell" : "cell row-label";
+    labelCell.textContent = label;
+    grid.appendChild(labelCell);
+
+    const cellA = document.createElement("div");
+    cellA.className = type === "header" ? "cell header-cell" : "cell";
+    cellA.textContent = valA;
+    grid.appendChild(cellA);
+
+    const cellB = document.createElement("div");
+    cellB.className = type === "header" ? "cell header-cell" : "cell";
+    cellB.textContent = valB;
+    grid.appendChild(cellB);
+  });
+}
+
+/* ---------------------------------------------------
+   INITIALIZE ON LOAD
+--------------------------------------------------- */
+loadQuestion();
+populateSelectors();
+renderComparison();
+</script>
+</body>
+</html>
+
