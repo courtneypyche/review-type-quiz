@@ -1,0 +1,278 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2908
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 <!DOCTYPE html>\
+<html lang="en">\
+<head>\
+<meta charset="UTF-8">\
+<meta name="viewport" content="width=device-width, initial-scale=1.0">\
+<title>Review Type Matching Quiz & Comparison Tool</title>\
+<style>\
+  :root \{\
+    --primary: #2c6e49;\
+    --primary-light: #4c956c;\
+    --bg: #f7f9f8;\
+    --card: #ffffff;\
+    --text: #222;\
+    --correct: #2e7d32;\
+    --incorrect: #c62828;\
+    --border: #d8e2dc;\
+  \}\
+  * \{ box-sizing: border-box; \}\
+  body \{\
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;\
+    background: var(--bg);\
+    color: var(--text);\
+    margin: 0;\
+    padding: 20px;\
+    display: flex;\
+    justify-content: center;\
+  \}\
+  .app \{ max-width: 780px; width: 100%; \}\
+  header \{ text-align: center; margin-bottom: 16px; \}\
+  header h1 \{ color: var(--primary); margin-bottom: 4px; font-size: 1.5rem; \}\
+  header p \{ color: #555; font-size: 0.9rem; \}\
+\
+  .tabs \{\
+    display: flex;\
+    gap: 8px;\
+    margin-bottom: 18px;\
+    border-bottom: 2px solid var(--border);\
+  \}\
+  .tab-btn \{\
+    flex: 1;\
+    padding: 10px 12px;\
+    border: none;\
+    background: none;\
+    font-size: 0.95rem;\
+    font-weight: 600;\
+    color: #777;\
+    cursor: pointer;\
+    border-bottom: 3px solid transparent;\
+  \}\
+  .tab-btn.active \{ color: var(--primary); border-bottom: 3px solid var(--primary); \}\
+\
+  .panel \{ display: none; \}\
+  .panel.active \{ display: block; \}\
+\
+  .scorebar \{\
+    display: flex;\
+    justify-content: space-between;\
+    align-items: center;\
+    background: var(--card);\
+    border: 1px solid var(--border);\
+    border-radius: 10px;\
+    padding: 10px 16px;\
+    margin-bottom: 16px;\
+    font-size: 0.95rem;\
+  \}\
+  .progress-track \{\
+    width: 100%; height: 6px;\
+    background: var(--border);\
+    border-radius: 4px;\
+    overflow: hidden;\
+    margin-top: 6px;\
+  \}\
+  .progress-fill \{ height: 100%; background: var(--primary-light); transition: width 0.3s ease; \}\
+\
+  .card \{\
+    background: var(--card);\
+    border: 1px solid var(--border);\
+    border-radius: 14px;\
+    padding: 24px;\
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);\
+  \}\
+  .question-label \{\
+    font-size: 0.8rem;\
+    text-transform: uppercase;\
+    letter-spacing: 0.05em;\
+    color: var(--primary-light);\
+    font-weight: 600;\
+    margin-bottom: 8px;\
+  \}\
+  .question-text \{ font-size: 1.1rem; line-height: 1.5; margin-bottom: 20px; \}\
+  .options \{ display: grid; gap: 10px; \}\
+  .option-btn \{\
+    text-align: left;\
+    padding: 12px 16px;\
+    border: 1px solid var(--border);\
+    border-radius: 10px;\
+    background: #fafcfb;\
+    cursor: pointer;\
+    font-size: 0.98rem;\
+    transition: background 0.15s, border-color 0.15s;\
+  \}\
+  .option-btn:hover:not(:disabled) \{ background: #eef6f1; border-color: var(--primary-light); \}\
+  .option-btn:disabled \{ cursor: default; \}\
+  .option-btn.correct \{ background: #e6f4ea; border-color: var(--correct); color: var(--correct); font-weight: 600; \}\
+  .option-btn.incorrect \{ background: #fdecea; border-color: var(--incorrect); color: var(--incorrect); font-weight: 600; \}\
+\
+  .feedback \{\
+    margin-top: 18px;\
+    padding: 14px 16px;\
+    border-radius: 10px;\
+    font-size: 0.95rem;\
+    line-height: 1.5;\
+    display: none;\
+  \}\
+  .feedback.show \{ display: block; \}\
+  .feedback.correct-box \{ background: #e6f4ea; border: 1px solid var(--correct); \}\
+  .feedback.incorrect-box \{ background: #fdecea; border: 1px solid var(--incorrect); \}\
+  .feedback strong \{ display: block; margin-bottom: 4px; \}\
+\
+  .reasoning \{\
+    margin-top: 12px;\
+    padding: 14px 16px;\
+    background: #f1f6f4;\
+    border: 1px dashed var(--primary-light);\
+    border-radius: 10px;\
+    font-size: 0.9rem;\
+    display: none;\
+  \}\
+  .reasoning.show \{ display: block; \}\
+  .reasoning ul \{ margin: 8px 0 0 18px; padding: 0; \}\
+  .reasoning li \{ margin-bottom: 4px; \}\
+\
+  .controls \{ display: flex; justify-content: space-between; margin-top: 18px; gap: 10px; flex-wrap: wrap; \}\
+  button.action \{\
+    padding: 10px 18px;\
+    border: none;\
+    border-radius: 8px;\
+    font-size: 0.95rem;\
+    cursor: pointer;\
+    color: #fff;\
+    background: var(--primary);\
+  \}\
+  button.action.secondary \{ background: #fff; color: var(--primary); border: 1px solid var(--primary); \}\
+  button.action:disabled \{ opacity: 0.4; cursor: default; \}\
+\
+  .final-screen \{ text-align: center; padding: 30px 10px; \}\
+  .final-screen h2 \{ color: var(--primary); \}\
+  .final-score \{ font-size: 2.2rem; font-weight: 700; color: var(--primary-light); margin: 10px 0; \}\
+\
+  /* Comparison tab */\
+  .compare-selectors \{\
+    display: flex;\
+    gap: 14px;\
+    margin-bottom: 20px;\
+    flex-wrap: wrap;\
+  \}\
+  .compare-selectors label \{ font-size: 0.85rem; font-weight: 600; color: #555; display: block; margin-bottom: 4px; \}\
+  .compare-selectors select \{\
+    padding: 8px 10px;\
+    border-radius: 8px;\
+    border: 1px solid var(--border);\
+    font-size: 0.95rem;\
+    min-width: 200px;\
+  \}\
+  .compare-grid \{\
+    display: grid;\
+    grid-template-columns: 140px 1fr 1fr;\
+    gap: 1px;\
+    background: var(--border);\
+    border: 1px solid var(--border);\
+    border-radius: 10px;\
+    overflow: hidden;\
+  \}\
+  .compare-grid .cell \{\
+    background: var(--card);\
+    padding: 12px 14px;\
+    font-size: 0.88rem;\
+    line-height: 1.4;\
+  \}\
+  .compare-grid .row-label \{\
+    background: #eef6f1;\
+    font-weight: 600;\
+    color: var(--primary);\
+    font-size: 0.82rem;\
+  \}\
+  .compare-grid .header-cell \{\
+    background: var(--primary);\
+    color: #fff;\
+    font-weight: 700;\
+    font-size: 0.95rem;\
+    text-align: center;\
+  \}\
+</style>\
+</head>\
+<body>\
+<div class="app">\
+  <header>\
+    <h1>Match the Question to the Review Type</h1>\
+    <p>Practice choosing the right literature review type, and compare types side by side.</p>\
+  </header>\
+\
+  <div class="tabs">\
+    <button class="tab-btn active" id="tabQuizBtn" onclick="switchTab('quiz')">Quiz</button>\
+    <button class="tab-btn" id="tabCompareBtn" onclick="switchTab('compare')">Compare Review Types</button>\
+  </div>\
+\
+  <!-- QUIZ PANEL -->\
+  <div class="panel active" id="quizPanel">\
+    <div class="scorebar">\
+      <span id="scoreText">Score: 0 / 0</span>\
+      <span id="progressText">Question 1 of 10</span>\
+    </div>\
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>\
+\
+    <div class="card" id="quizCard">\
+      <div class="question-label" id="qLabel">Question 1</div>\
+      <div class="question-text" id="qText"></div>\
+      <div class="options" id="qOptions"></div>\
+\
+      <div class="feedback" id="feedbackBox">\
+        <strong id="feedbackTitle"></strong>\
+        <span id="feedbackText"></span>\
+      </div>\
+\
+      <div class="reasoning" id="reasoningBox">\
+        <strong>Matching logic:</strong>\
+        <ul id="reasoningList"></ul>\
+      </div>\
+\
+      <div class="controls">\
+        <button class="action secondary" id="reasoningBtn" onclick="toggleReasoning()">Show me the reasoning</button>\
+        <button class="action" id="nextBtn" onclick="nextQuestion()" disabled>Next Question \uc0\u8594 </button>\
+      </div>\
+    </div>\
+\
+    <div class="card final-screen" id="finalScreen" style="display:none;">\
+      <h2>Quiz Complete!</h2>\
+      <div class="final-score" id="finalScoreText"></div>\
+      <p id="finalMessage"></p>\
+      <button class="action" onclick="restartQuiz()">Try Again</button>\
+    </div>\
+  </div>\
+\
+  <!-- COMPARE PANEL -->\
+  <div class="panel" id="comparePanel">\
+    <div class="card">\
+      <div class="compare-selectors">\
+        <div>\
+          <label for="selectA">Review Type A</label>\
+          <select id="selectA" onchange="renderComparison()"></select>\
+        </div>\
+        <div>\
+          <label for="selectB">Review Type B</label>\
+          <select id="selectB" onchange="renderComparison()"></select>\
+        </div>\
+      </div>\
+      <div class="compare-grid" id="compareGrid"></div>\
+    </div>\
+  </div>\
+</div>\
+\
+<script>\
+/* ---------------------------------------------------\
+   REVIEW TYPE REFERENCE DATA (used by quiz + compare)\
+--------------------------------------------------- */\
+const reviewTypes = \{\
+  systematic: \{\
+    name: "Systematic Review",\
+    purpose: "Answer a focused question using comprehensive, reproducible methods.",\
+    framework: "PICO (Population, Intervention, Comparison, Outcome)",\
+    keyFeatures: "A priori registered protocol, exhaustive multi-database search, dual screening/extraction, standardized critical appraisal (e.g., Cochrane RoB, JBI), optional meta-analysis, PRISMA 2020}
